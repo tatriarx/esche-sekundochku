@@ -1,0 +1,64 @@
+/* Mobile revision — Tagir's current Figma 41:358 (390 × 844).
+   Original desktop geometry and shared voting behavior are untouched. */
+.mobile-status,.instruction-mobile{display:none}
+.choice-count .t-digit-group{--digit-dur:280ms;--digit-enter-delay:20ms;--digit-exit-dur:125ms;--digit-distance:.28em;--digit-exit-distance:.28em;--digit-blur:1px;--digit-lift:.05em;--digit-start-scale:.9;--digit-peak:1.04}
+@media(max-width:700px){
+  .card-garland{top:calc(82*var(--s));height:calc(129*var(--s))}
+  .postcards.left{left:calc(-73*var(--s));top:calc(-85*var(--s));width:calc(335*var(--s))}
+  .postcards.right{left:auto;right:calc(-41.59*var(--s));top:calc(-57.79*var(--s));width:calc(275*var(--s));rotate:12.6387deg}
+  .ball-rope{top:calc(505*var(--s));left:-6px;width:calc(100% + 12px);height:calc(15.913*var(--s))}
+  .intro{top:calc(197*var(--s));width:calc(100% - 32px);max-width:358px}
+  .calendar-chip{display:flex;width:100%;justify-content:space-between;align-items:center;font-size:max(13px,calc(16*var(--s)));font-weight:600;line-height:1.18;color:#cedacb;gap:6px;white-space:normal}
+  .calendar-chip .tiny-spark{width:12px;height:12px}
+  .calendar-chip .mobile-status{display:block;flex:1;min-width:0;text-align:center;overflow-wrap:anywhere}
+  #calendarText,.desktop-status,.instruction-desktop,.balance-wrap,.target-date{display:none}
+  .instruction-mobile{display:inline}
+  .instruction{margin-top:calc(8*var(--s));font-size:max(11px,calc(12*var(--s)));line-height:1.25;opacity:.85}
+  .digits{top:calc(282*var(--s));width:min(calc(358*var(--s)),calc(100% - 24px));gap:calc(3.48*var(--s))}
+  .digits b{font-size:calc(56*var(--s));letter-spacing:-.04em;line-height:1.2}
+  .digits>div>span{font-size:max(11px,calc(12.76*var(--s)))}
+  .digits i.timer-divider{height:calc(76.56*var(--s));width:calc(13.92*var(--s));background-image:url('/assets/v13/ad8319ff1c512e76.svg')}
+  .digits i.timer-divider:nth-child(4){background-image:url('/assets/v13/e17522bff69c1b2a.svg')}
+  .digits i.timer-divider:nth-child(6){background-image:url('/assets/v13/faa3cc8db2e552a9.svg')}
+  .hero>.share-group,.is-finished .hero>.share-group{top:calc(410.88*var(--s));flex-direction:column;gap:calc(12*var(--s));align-items:center}
+  .hero>.share-group .share{width:183px;height:44px;font-size:13px}
+  .hero>.share-group p{max-width:none;white-space:nowrap;line-height:1.25;text-align:center;font-size:11px;font-weight:400;color:#cbd6c7}
+  .actions{top:calc(516*var(--s));width:min(calc(360*var(--s)),calc(100% - 24px));gap:calc(12*var(--s))}
+  .choice{width:calc((100% - 12*var(--s))/2);gap:max(7px,calc(12*var(--s)))}
+  .vote-pill{padding:5px 3px;gap:7px;min-height:44px;height:44px}
+  .choice-label{font-size:12px;text-align:center}
+  .choice-count,.minus .choice-count{min-width:32px;height:26px;padding:4px 8px;font-size:12px}
+  footer{display:none}
+  .feedback{top:calc(486*var(--s));bottom:auto;left:50%;transform:translateX(-50%);width:calc(100% - 24px);text-align:center;line-height:1.2;max-width:420px}
+  .pulse{top:calc(331*var(--s))}.particles{top:calc(280*var(--s));height:calc(130*var(--s))}
+  .result{top:calc(516*var(--s))}
+  .is-finished .mobile-status{display:none}
+  .is-finished #calendarText{display:inline}
+  /* Keep the same first screen on short devices; the button remains 44px. */
+}
+@media(max-width:700px) and (max-height:700px){
+ .intro{top:calc(192*var(--s))}
+ .hero>.share-group,.is-finished .hero>.share-group{top:calc(401*var(--s));gap:4px}
+ .feedback{top:calc(477*var(--s));font-size:10px}
+ .choice-label{font-size:11px}
+}
+@media(max-width:347px){
+ .intro{width:calc(100% - 20px)}
+ .calendar-chip{gap:4px}
+ .calendar-chip .tiny-spark{width:10px;height:10px}
+ .choice-count,.minus .choice-count{min-width:27px;padding:4px 5px}
+ .vote-pill{gap:4px;padding-inline:0}
+ .choice-label{font-size:10.5px}
+}
+@media(max-width:700px){
+ :root{--s:min(1.12px,.118483svh,.256410vw)}
+ .instruction{font-size:max(11px,calc(11.7*var(--s)));letter-spacing:-.012em}
+ .digits{width:min(calc(346*var(--s)),calc(100% - 24px))}
+ .choice-count,.minus .choice-count{box-shadow:none}
+}
+@media(min-width:380px) and (max-width:700px) and (min-height:760px){
+ .instruction{white-space:nowrap;letter-spacing:-.018em;font-size:clamp(11px,2.95vw,12px)}
+}
+@media(max-width:700px) and (max-height:700px){.intro{top:calc(188*var(--s))}}
+@media(max-width:700px) and (max-height:499px){:root{--s:min(.622px,.25641vw)}}
+@media(max-width:700px){.actions{max-width:none}}

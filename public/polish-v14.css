@@ -1,0 +1,34 @@
+/* v1.4. Hover lights the glass instead of moving it or tinting the vote text.
+   Only angular impulse from app.js moves the rigid ornament. Both colors share
+   one treatment; keyboard focus and actual touch press remain visible. */
+.choice{--halo-inner:#7fe69f80;--halo-mid:#36c96350;--halo-outer:#1ba84d00;--halo-y:calc(198*var(--s));--halo-size:calc(324*var(--s))}
+.choice.minus{--halo-inner:#ff806d80;--halo-mid:#ec382d59;--halo-outer:#af1c1300}
+.choice::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;left:50%;top:var(--halo-y);
+ width:var(--halo-size);height:var(--halo-size);border-radius:50%;
+ transform:translate(-50%,-50%);opacity:0;
+ background:radial-gradient(circle closest-side,var(--halo-inner) 0%,var(--halo-mid) 55%,var(--halo-outer) 100%);
+ transition:opacity 180ms ease-out;
+}
+.choice .ornament{pointer-events:auto}
+.choice .vote-pill{background:transparent}
+.choice .orb-image{transition:filter 180ms ease-out}
+@media(hover:hover) and (pointer:fine){
+ .choice:not(:disabled):has(.ornament:hover)::before{opacity:1}
+ .choice:not(:disabled) .ornament:hover .orb-image{filter:brightness(1.055)}
+}
+.choice:not(:disabled):active::before,.choice:focus-visible::before{opacity:1}
+.choice:focus-visible{outline:2px solid #fff3d4;outline-offset:7px;border-radius:20px}
+@media(max-width:700px){
+ .choice{--halo-y:calc(136*var(--s));--halo-size:calc(202*var(--s))}
+}
+@media(min-width:701px){
+ /* Figma's latest right postcard image has a static +10.045° rotation
+    beneath the existing 10s swaying timeline. Left asset is unchanged. */
+ .postcards.right{right:calc(-67.0415*var(--s));top:calc(-51.863*var(--s));rotate:10.045deg}
+ .digits b{letter-spacing:-.04em}
+ .choice-count,.minus .choice-count{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .choice::before,.choice .orb-image{transition:none!important}
+}

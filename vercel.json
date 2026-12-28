@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node build.mjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/state.mjs": {
+      "maxDuration": 10
+    },
+    "api/press.mjs": {
+      "maxDuration": 10
+    }
+  },
+  "installCommand": "npm ci --omit=dev"
+}
