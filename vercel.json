@@ -7,6 +7,9 @@
     "api/state.mjs": {
       "maxDuration": 10
     },
+    "api/snapshot.mjs": {
+      "maxDuration": 10
+    },
     "api/press.mjs": {
       "maxDuration": 10
     }

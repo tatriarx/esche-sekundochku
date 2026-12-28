@@ -1,7 +1,7 @@
 import {configureAudio,playTap} from './audio.js';
 import {configureShare} from './share.js';
 const $=id=>document.getElementById(id);
-let state=null,anchor=0,startCounts=0,first=true,busy=false,polling=false,connected=false,lastDirection=null,zeroRequest=0;
+let state=null,anchor=0,startCounts=0,first=true,busy=false,polling=false,connected=false,lastDirection=null,zeroRequest=0,pollTimer,clockMs=0,lastFresh=0,forceFresh=false;
 const nf=new Intl.NumberFormat('ru-RU'), datefmt=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 const pad=n=>String(n).padStart(2,'0');
 const sparkPath='M15 2l1.179 3.064c.282.734.423 1.1.642 1.409a3 3 0 0 0 .706.706c.309.22.675.36 1.409.642L22 9l-3.064 1.179c-.734.282-1.1.423-1.409.642a3 3 0 0 0-.706.706c-.22.309-.36.675-.642 1.409L15 16l-1.179-3.064c-.282-.734-.423-1.1-.642-1.409a3 3 0 0 0-.706-.706c-.309-.22-.675-.36-1.409-.642L8 9l3.064-1.179c.734-.282 1.1-.423 1.409-.642a3 3 0 0 0 .706-.706c.22-.309.36-.675.642-1.409L15 2Z';
@@ -57,9 +57,9 @@ function writeVote(id,value){
 function countUnit(n){let a=n%10,b=n%100;return a===1&&b!==11?'нажатие':a>=2&&a<=4&&(b<12||b>14)?'нажатия':'нажатий'}
 function duration(n){n=Math.abs(n);let d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60),s=n%60;return [[d,'д'],[h,'ч'],[m,'мин'],[s,'с']].filter(([x])=>x>0).map(([x,u])=>nf.format(x)+' '+u).join(' ')||'0 с'}
 function formatTarget(ms){return datefmt.format(new Date(ms))+' МСК'}
-function serverNow(){return state?state.serverNowMs+performance.now()-anchor:0}
+function serverNow(){return state?clockMs+performance.now()-anchor:0}
 function status(on){connected=on;document.body.dataset.connection=on?'online':'offline'}
-function accept(s){if(!s||!Number.isFinite(s.version))return;if(state&&(s.version<state.version||(s.version===state.version&&s.serverNowMs<state.serverNowMs)))return;const old=state;state=s;anchor=performance.now();if(old&&!busy&&s.offsetSec!==old.offsetSec&&s.status==='live')animateSignal(s.offsetSec>old.offsetSec?'plus':'minus',false);if(first){startCounts=s.plusCount+s.minusCount;first=false}render()}
+function accept(s,fresh=true){if(!s||!Number.isFinite(s.version))return;if(state&&(s.version<state.version||(s.version===state.version&&s.serverNowMs<state.serverNowMs)))return;const old=state;state=s;const now=performance.now();if(fresh||!old){clockMs=s.serverNowMs;anchor=now;lastFresh=now;}else if(s.serverNowMs>serverNow()){clockMs=s.serverNowMs;anchor=now;}if(old&&!busy&&s.offsetSec!==old.offsetSec&&s.status==='live')animateSignal(s.offsetSec>old.offsetSec?'plus':'minus',false);if(first){startCounts=s.plusCount+s.minusCount;first=false}render()}
 function render(){
  if(!state)return;
  let now=serverNow(),remaining=state.status==='finished'?0:Math.max(0,Math.ceil((state.targetMs-now)/1000));
@@ -79,18 +79,39 @@ function render(){
  $('actions').hidden=ended;$('finished').hidden=!ended;document.body.classList.toggle('is-finished',ended);
  for(const direction of ['plus','minus']){const el=$(direction);el.disabled=ended||!connected||remaining===0;el.setAttribute('aria-busy',String(busy));el.setAttribute('aria-disabled',String(el.disabled||busy));}
  if(ended){write('finalText','Наш 2027-й наступил '+formatTarget(state.finishedAtMs)+'. '+(offset===0?'Всё по расписанию.':offset>0?'Продлили 2026-й на '+duration(offset)+'.':'Закончили 2026-й на '+duration(offset)+' раньше.'));write('finalStats','Продлить: '+nf.format(state.plusCount)+' · Приблизить: '+nf.format(state.minusCount));if($('share').lastElementChild.textContent!=='Поделиться итогом')$('share').lastElementChild.textContent='Поделиться итогом'}
- if(remaining===0&&!ended&&performance.now()-zeroRequest>1200){zeroRequest=performance.now();sync()}
+ if(remaining===0&&!ended&&!document.hidden&&performance.now()-zeroRequest>1200){zeroRequest=performance.now();sync(true)}
 }
-async function sync(){if(polling||state?.status==='finished')return;polling=true;try{const r=await fetch('/api/state',{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error();status(true);accept(await r.json());$('feedback').textContent='';}catch{status(false);$('feedback').textContent='Потеряли связь с декабрём. Пробуем ещё раз.';render()}finally{polling=false}}
+// A fresh clock establishes the session and excludes CDN age from countdown math.
+function schedule(){clearTimeout(pollTimer);if(document.hidden||state?.status==='finished')return;
+ const remaining=state?state.targetMs-serverNow():Infinity;
+ const delay=!connected?3000+Math.random()*2000:remaining<=0?1200+Math.random()*800:remaining<=60_000?2500+Math.random()*1000:5000+Math.random()*2000;
+ pollTimer=setTimeout(()=>sync(),delay);
+}
+async function sync(fresh=false){
+ if(document.hidden||state?.status==='finished')return;
+ if(polling||busy){forceFresh ||= fresh; schedule();return;}
+ clearTimeout(pollTimer);polling=true;
+ fresh ||= forceFresh||!state||!connected||performance.now()-lastFresh>=60_000||state.targetMs-serverNow()<=60_000;
+ forceFresh=false;
+ try{
+  // Default browser cache mode permits CDN reuse; omit cookies on public reads.
+  const path=fresh?'/api/state':'/api/snapshot';
+  const r=await fetch(path,{cache:fresh?'no-store':'default',credentials:fresh?'same-origin':'omit',signal:AbortSignal.timeout(6000)});
+  if(!r.ok)throw Error();
+  const next=await r.json();if(!next||!Number.isFinite(next.version))throw Error();
+  status(true);accept(next,fresh);$('feedback').textContent='';
+ }catch{status(false);$('feedback').textContent='Потеряли связь с декабрём. Пробуем ещё раз.';render()}
+ finally{polling=false;schedule()}
+}
 async function press(direction){
  if(!state||!connected||state.status==='finished')return;
  if(busy){$('feedback').textContent='Секундочку, часы догоняют.';return;}
  swing(direction);playTap(direction);busy=true;render();let actionId=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');let result;
  for(let attempt=0;attempt<2;attempt++){try{let r=await fetch('/api/press',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({actionId,direction}),signal:AbortSignal.timeout(6000)});result=await r.json();if(r.status===429){$('feedback').textContent='Секундочку, часы догоняют.';break}if(!r.ok)throw Error();break}catch{result=null}}
  if(result?.state){status(true);accept(result.state);if(['accepted','duplicate'].includes(result.result)){animateSignal(direction,true);lastDirection=direction;$('feedback').textContent=''}else if(['limited','rate_limited'].includes(result.result)){$('feedback').textContent='Секундочку, часы догоняют.'}}else{status(false);$('feedback').textContent='Потеряли связь с декабрём. Пробуем ещё раз.';sync()}
- busy=false;render();
+ busy=false;render();if(forceFresh||!connected)sync(true);else schedule();
 }
 $('plus').onclick=()=>press('plus');$('minus').onclick=()=>press('minus');
 configureShare(()=>({finished:state?.status==='finished',text:state?.status==='finished'?'Наш Новый год наступил '+formatTarget(state.finishedAtMs)+'. Вот чем всё закончилось.':lastDirection==='plus'?'Я за то, чтобы продлить 2026-й. Ты со мной?':lastDirection==='minus'?'Я за то, чтобы закончить 2026-й пораньше. Ты со мной?':'Тут весь интернет решает, когда наступит Новый год. Ты за какую кнопку?'}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
-configureMotion();configureAudio();setInterval(()=>{if(!document.hidden&&state?.status!=='finished')sync()},3000);setInterval(()=>{if(!document.hidden&&state?.status!=='finished')render()},150);sync();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(pollTimer);return;}render();sync(true)});
+configureMotion();configureAudio();setInterval(()=>{if(!document.hidden&&state?.status!=='finished')render()},150);sync(true);

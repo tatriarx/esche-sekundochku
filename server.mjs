@@ -14,6 +14,10 @@ function json(res,code,body){res.writeHead(code,{'Content-Type':'application/jso
 const server=http.createServer(async(req,res)=>{
   let url=new URL(req.url,'http://localhost'), p=url.pathname;
   try{
+    if(p==='/api/snapshot'&&req.method==='GET'){
+      // Local preview does not have a CDN. Same anonymous response contract.
+      return json(res,200,game.state());
+    }
     if(p==='/api/state'&&req.method==='GET'){
       let sid=/sek_sid=([a-f0-9-]{36})/.exec(req.headers.cookie||'')?.[1];
       if(!sid){sid=randomUUID();res.setHeader('Set-Cookie','sek_sid='+sid+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800')}
